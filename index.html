@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Гардероб мага — Тайна двух палочек</title>
+<style>
+  :root { --bg:#14121b; --card:#1f1b2a; --line:#342d45; --gold:#d9b46a; --txt:#ece6f5; --dim:#9a90ad; --ok:#3d9a5b; --no:#a63a3a; --add:#3b6fb3; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:#0f0d15ee; backdrop-filter:blur(6px); border-bottom:1px solid var(--line); padding:10px 16px; }
+  h1 { margin:0 0 6px; font-size:20px; color:var(--gold); font-weight:600; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; }
+  .tab { background:var(--card); border:1px solid var(--line); color:var(--txt); padding:7px 14px; border-radius:8px; cursor:pointer; }
+  .tab.on { background:var(--gold); color:#1a1520; border-color:var(--gold); font-weight:600; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+  .bar select, .bar input { background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:6px 8px; }
+  .bar label { color:var(--dim); font-size:13px; display:flex; gap:4px; align-items:center; }
+  .count { color:var(--dim); font-size:13px; margin-left:auto; }
+  .btn { background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:7px 12px; cursor:pointer; }
+  .btn.main { background:var(--gold); color:#1a1520; border-color:var(--gold); font-weight:600; }
+  main { padding:14px 16px 90px; }
+  h2 { color:var(--gold); font-size:17px; margin:22px 0 10px; font-weight:600; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:12px; }
+  .card { background:var(--card); border:2px solid var(--line); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+  .card.keep { border-color:var(--ok); }
+  .card.drop { border-color:var(--no); opacity:.55; }
+  .card.add { border-color:var(--add); }
+  .card img { width:100%; aspect-ratio:1; object-fit:cover; display:block; background:#0c0b10; cursor:zoom-in; }
+  .body { padding:8px 10px 10px; display:flex; flex-direction:column; gap:6px; flex:1; }
+  .t { font-weight:600; font-size:14px; }
+  .sub { color:var(--dim); font-size:12px; }
+  .tag { display:inline-block; font-size:11px; padding:1px 6px; border-radius:6px; background:#2a2438; color:var(--dim); margin-right:4px; }
+  .tag.bad { background:#4a1f24; color:#f0b3b3; }
+  .tag.cur { background:#4a3a14; color:var(--gold); }
+  .tag.good { background:#1d3a28; color:#9be0b0; }
+  .acts { display:flex; gap:6px; margin-top:auto; }
+  .acts button { flex:1; border:1px solid var(--line); background:#2a2438; color:var(--txt); border-radius:8px; padding:6px 4px; cursor:pointer; font-size:13px; }
+  .acts .k.on { background:var(--ok); border-color:var(--ok); }
+  .acts .d.on { background:var(--no); border-color:var(--no); }
+  .acts .a.on { background:var(--add); border-color:var(--add); }
+  .colors { display:flex; gap:4px; flex-wrap:wrap; align-items:center; }
+  .colors span.lbl { color:var(--dim); font-size:11px; width:100%; }
+  .sw { width:20px; height:20px; border-radius:50%; border:2px solid #0006; cursor:pointer; }
+  .sw.on { outline:2px solid var(--gold); outline-offset:1px; }
+  .sw.none { background:conic-gradient(#d33,#dd3,#3d3,#3dd,#33d,#d3d,#d33); }
+  .note { color:var(--txt); font-size:13px; }
+  a { color:#9cc4ff; }
+  footer { position:fixed; bottom:0; left:0; right:0; background:#0f0d15f2; border-top:1px solid var(--line); padding:10px 16px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  footer .sum { color:var(--dim); font-size:13px; margin-right:auto; }
+  #zoom { position:fixed; inset:0; background:#000d; display:none; align-items:center; justify-content:center; z-index:20; }
+  #zoom img { max-width:92vw; max-height:92vh; border-radius:10px; }
+  #toast { position:fixed; bottom:70px; left:50%; transform:translateX(-50%); background:var(--gold); color:#1a1520; padding:8px 14px; border-radius:8px; display:none; z-index:30; font-weight:600; }
+  .intro { color:var(--dim); font-size:13px; margin:2px 0 0; }
+  @media (max-width:600px) { .grid { grid-template-columns:repeat(2, 1fr); gap:8px; } h1 { font-size:17px; } .count { width:100%; margin:0; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Гардероб мага · Тайна двух палочек</h1>
+  <div class="tabs">
+    <button class="tab on" data-tab="have">Есть в игре</button>
+    <button class="tab" data-tab="fresh">Новые бесплатные</button>
+  </div>
+  <div class="bar" id="bar">
+    <select id="fGroup"><option value="">Все разделы</option></select>
+    <select id="fPack"><option value="">Все наборы</option></select>
+    <select id="fState"><option value="">Любой выбор</option><option value="keep">Берём</option><option value="drop">Убираем</option><option value="none">Не решено</option></select>
+    <label><input type="checkbox" id="fFit" checked> скрыть «не садится»</label>
+    <span class="count" id="count"></span>
+  </div>
+  <p class="intro" id="intro"></p>
+</header>
+<main id="main"></main>
+<footer>
+  <span class="sum" id="sum"></span>
+  <button class="btn" id="reset">Сбросить</button>
+  <button class="btn" id="dl">Скачать JSON</button>
+  <button class="btn main" id="copy">Скопировать выбор для Клауди</button>
+</footer>
+<div id="zoom"><img alt=""></div>
+<div id="toast"></div>
+<script src="data.js"></script>
+<script>
+const W = window.WARDROBE, KEY = 'tayna_wardrobe_v1';
+const COLORS = [['','как есть'],['#111114','чёрный'],['#2d2c33','угольный'],['#4f0f18','бордовый'],['#8e1a24','алый'],['#15204d','тёмно-синий'],
+  ['#2a4a8c','синий'],['#0f4a33','изумрудный'],['#3e1f60','фиолетовый'],['#4b2e1b','коричневый'],['#6e6a72','серый'],['#e6e0d2','белый'],['#b08a3e','золото'],['#a9aeb7','серебро']];
+let st = JSON.parse(localStorage.getItem(KEY) || '{}');
+st.items = st.items || {}; st.fresh = st.fresh || {};
+let tab = 'have';
+const $ = s => document.querySelector(s);
+const save = () => { localStorage.setItem(KEY, JSON.stringify(st)); summary(); };
+const groups = [...new Set(W.items.map(i => i.group))];
+const packs = [...new Set(W.items.map(i => i.pack))];
+groups.forEach(g => $('#fGroup').insertAdjacentHTML('beforeend', `<option>${g}</option>`));
+packs.forEach(p => $('#fPack').insertAdjacentHTML('beforeend', `<option>${p}</option>`));
+['#fGroup', '#fPack', '#fState', '#fFit'].forEach(s => $(s).addEventListener('change', render));
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => { tab = b.dataset.tab; document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b)); render(); });
+
+function swatches(key, which, cur) {
+  return `<div class="colors"><span class="lbl">${which === 'c1' ? 'Цвет ткани' : 'Цвет отделки'}</span>` + COLORS.map(([c, n]) =>
+    `<span class="sw ${c ? '' : 'none'} ${(cur || '') === c ? 'on' : ''}" title="${n}" style="${c ? 'background:' + c : ''}" data-k="${key}" data-w="${which}" data-c="${c}"></span>`).join('') + '</div>';
+}
+function itemCard(i) {
+  const s = st.items[i.id + '|' + i.path] || {};
+  const k = i.id + '|' + i.path;
+  const cur = W.current.includes(i.id) && !(i.id === 'MaleRobe Hood' && !i.path.includes('UMA2Hood'));
+  return `<div class="card ${s.v || ''}">
+    <img loading="lazy" src="${i.img}" alt="">
+    <div class="body">
+      <div class="t">${i.title}</div>
+      <div class="sub">${i.id}</div>
+      <div>${cur ? '<span class="tag cur">сейчас на маге</span>' : ''}<span class="tag">${i.pack}</span>${i.nofit ? '<span class="tag bad">не садится</span>' : ''}</div>
+      ${s.v === 'keep' ? swatches(k, 'c1', s.c1) + swatches(k, 'c2', s.c2) : ''}
+      <div class="acts"><button class="k ${s.v === 'keep' ? 'on' : ''}" data-k="${k}" data-v="keep">Берём</button><button class="d ${s.v === 'drop' ? 'on' : ''}" data-k="${k}" data-v="drop">Убираем</button></div>
+    </div></div>`;
+}
+function freshCard(f) {
+  const s = st.fresh[f.id] || {};
+  return `<div class="card ${s.v || ''}">
+    <img loading="lazy" src="${f.img}" alt="">
+    <div class="body">
+      <div class="t">${f.title}</div>
+      <div class="sub">${f.src}${f.author ? ' · ' + f.author : ''}${f.faces ? ' · ' + Math.round(f.faces / 1000) + ' тыс. треуг.' : ''}</div>
+      <div><span class="tag ${f.kind === 'free' ? 'good' : 'bad'}">${f.price}</span>${f.fit ? `<span class="tag">${f.fit}</span>` : ''}${f.wait_epic ? '<span class="tag">скачаю после входа в Epic</span>' : ''}</div>
+      <div class="note">${f.note}</div>
+      <a href="${f.url}" target="_blank" rel="noopener">Открыть страницу</a>
+      ${s.v === 'add' ? swatches(f.id, 'c1', s.c1) : ''}
+      <div class="acts"><button class="a ${s.v === 'add' ? 'on' : ''}" data-f="${f.id}" data-v="add">Добавить</button><button class="d ${s.v === 'drop' ? 'on' : ''}" data-f="${f.id}" data-v="drop">Не надо</button></div>
+    </div></div>`;
+}
+function render() {
+  $('#bar').style.display = tab === 'have' ? '' : 'none';
+  $('#intro').textContent = tab === 'have'
+    ? 'Всё, что сейчас есть в Unity, снято на нашем маге. «Берём» — оставить и выбрать цвет, «Убираем» — удалить из игры. Выбор сохраняется в браузере.'
+    : 'Бесплатные наборы, которые можно добавить. Asset Store — сразу для UMA; Sketchfab — модели, их надо посадить на мага (это делаю я).';
+  if (tab === 'fresh') { $('#main').innerHTML = `<div class="grid">${W.fresh.map(freshCard).join('')}</div>`; bind(); summary(); return; }
+  const g = $('#fGroup').value, p = $('#fPack').value, sv = $('#fState').value, hide = $('#fFit').checked;
+  const list = W.items.filter(i => (!g || i.group === g) && (!p || i.pack === p) && (!hide || !i.nofit) &&
+    (!sv || (sv === 'none' ? !(st.items[i.id + '|' + i.path] || {}).v : (st.items[i.id + '|' + i.path] || {}).v === sv)));
+  $('#count').textContent = `Показано ${list.length} из ${W.items.length}`;
+  let html = '';
+  for (const gr of groups) {
+    const part = list.filter(i => i.group === gr);
+    if (part.length) html += `<h2>${gr} · ${part.length}</h2><div class="grid">${part.map(itemCard).join('')}</div>`;
+  }
+  $('#main').innerHTML = html || '<p class="sub">Ничего не найдено.</p>';
+  bind(); summary();
+}
+function bind() {
+  document.querySelectorAll('.acts button').forEach(b => b.onclick = () => {
+    const box = b.dataset.k ? st.items : st.fresh, k = b.dataset.k || b.dataset.f;
+    box[k] = box[k] || {};
+    box[k].v = box[k].v === b.dataset.v ? '' : b.dataset.v;
+    save(); keepScroll(render);
+  });
+  document.querySelectorAll('.sw').forEach(s => s.onclick = () => {
+    const k = s.dataset.k, box = k.includes('|') ? st.items : st.fresh;
+    box[k] = box[k] || {}; box[k][s.dataset.w] = s.dataset.c; save(); keepScroll(render);
+  });
+  document.querySelectorAll('.card img').forEach(im => im.onclick = () => { $('#zoom img').src = im.src; $('#zoom').style.display = 'flex'; });
+}
+function keepScroll(f) { const y = scrollY; f(); scrollTo(0, y); }
+$('#zoom').onclick = () => $('#zoom').style.display = 'none';
+const cname = c => (COLORS.find(x => x[0] === (c || '')) || ['', ''])[1];
+function choice() {
+  const keep = [], drop = [], add = [], skip = [];
+  for (const [k, s] of Object.entries(st.items)) {
+    const [id, path] = k.split('|');
+    if (s.v === 'keep') keep.push({ id, path, color: s.c1 || '', trim: s.c2 || '' });
+    if (s.v === 'drop') drop.push({ id, path });
+  }
+  for (const [id, s] of Object.entries(st.fresh)) {
+    const f = W.fresh.find(x => x.id === id); if (!f) continue;
+    if (s.v === 'add') add.push({ id, title: f.title, url: f.url, color: s.c1 || '' });
+    if (s.v === 'drop') skip.push({ id, title: f.title });
+  }
+  return { keep, drop, add, skip };
+}
+function summary() {
+  const c = choice();
+  $('#sum').textContent = `Берём ${c.keep.length} · убираем ${c.drop.length} · добавить ${c.add.length}`;
+}
+function asText() {
+  const c = choice();
+  const L = ['Гардероб мага — выбор Создателя'];
+  L.push('БЕРЁМ (' + c.keep.length + '):'); c.keep.forEach(x => L.push('+ ' + x.id + (x.color ? ' · ткань ' + cname(x.color) : '') + (x.trim ? ' · отделка ' + cname(x.trim) : '') + ' [' + x.path + ']'));
+  L.push('УБИРАЕМ (' + c.drop.length + '):'); c.drop.forEach(x => L.push('- ' + x.id + ' [' + x.path + ']'));
+  L.push('ДОБАВИТЬ (' + c.add.length + '):'); c.add.forEach(x => L.push('* ' + x.title + (x.color ? ' · цвет ' + cname(x.color) : '') + ' ' + x.url));
+  if (c.skip.length) { L.push('НЕ НАДО:'); c.skip.forEach(x => L.push('x ' + x.title)); }
+  return L.join('\n');
+}
+function toast(t) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; setTimeout(() => e.style.display = 'none', 2200); }
+$('#copy').onclick = async () => {
+  const t = asText();
+  try { await navigator.clipboard.writeText(t); toast('Скопировано — вставьте в чат Клауди'); }
+  catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); toast('Скопировано'); }
+};
+$('#dl').onclick = () => {
+  const b = new Blob([JSON.stringify(choice(), null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'garderob_maga_vybor.json'; a.click();
+};
+$('#reset').onclick = () => { if (confirm('Сбросить весь выбор?')) { st = { items: {}, fresh: {} }; save(); render(); } };
+render();
+</script>
+</body>
+</html>
