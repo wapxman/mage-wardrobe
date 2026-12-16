@@ -14,6 +14,7 @@
   .tab { background:var(--card); border:1px solid var(--line); color:var(--txt); padding:7px 14px; border-radius:8px; cursor:pointer; }
   .tab.on { background:var(--gold); color:#1a1520; border-color:var(--gold); font-weight:600; }
   .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+  .bar select { -webkit-appearance:none; appearance:none; padding-right:22px; }
   .bar select, .bar input { background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:6px 8px; }
   .bar label { color:var(--dim); font-size:13px; display:flex; gap:4px; align-items:center; }
   .count { color:var(--dim); font-size:13px; margin-left:auto; }
@@ -52,7 +53,10 @@
   #zoom img { max-width:92vw; max-height:92vh; border-radius:10px; }
   #toast { position:fixed; bottom:70px; left:50%; transform:translateX(-50%); background:var(--gold); color:#1a1520; padding:8px 14px; border-radius:8px; display:none; z-index:30; font-weight:600; }
   .intro { color:var(--dim); font-size:13px; margin:2px 0 0; }
-  .card video { width:100%; aspect-ratio:16/9; display:block; background:#0c0b10; }
+  .card video, .vid img { width:100%; aspect-ratio:16/9; display:block; background:#0c0b10; object-fit:cover; }
+  .vid { position:relative; cursor:pointer; }
+  .vid .play { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:58px; height:58px; border-radius:50%; background:#000a; border:2px solid var(--gold); }
+  .vid .play::after { content:''; position:absolute; left:22px; top:16px; border-style:solid; border-width:12px 0 12px 19px; border-color:transparent transparent transparent var(--gold); }
   .grid.wide { grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); }
   .spells { color:var(--dim); font-size:12px; }
   @media (max-width:600px) { .grid { grid-template-columns:repeat(2, 1fr); gap:8px; } .grid.wide { grid-template-columns:1fr; } h1 { font-size:17px; } .count { width:100%; margin:0; } }
@@ -70,7 +74,7 @@
     <select id="xEl"><option value="">Все стихии</option></select>
     <select id="xPart"><option value="">Все виды</option></select>
     <select id="xState"><option value="">Любой выбор</option><option value="keep">Берём</option><option value="drop">Убираем</option><option value="none">Не решено</option></select>
-    <label><input type="checkbox" id="xSound"> со звуком</label>
+    <label><input type="checkbox" id="xSound" checked> со звуком</label>
     <span class="count" id="xcount"></span>
   </div>
   <div class="bar" id="bar">
@@ -92,7 +96,7 @@
 <div id="zoom"><img alt=""></div>
 <div id="toast"></div>
 <script src="data.js"></script>
-<script src="fx.js"></script>
+<script src="fx.js?v=2"></script>
 <script>
 const W = window.WARDROBE, KEY = 'tayna_wardrobe_v1';
 const $ = s => document.querySelector(s);
@@ -149,7 +153,7 @@ function freshCard(f) {
 function fxCard(f) {
   const s = st.fx[f.i] || {};
   return `<div class="card ${s.v || ''}">
-    <video src="${f.video}" poster="${f.poster}" preload="none" playsinline loop muted controls></video>
+    <div class="vid" data-v="${f.video}" data-p="${f.poster}"><img loading="lazy" src="${f.poster}" alt=""><span class="play"></span></div>
     <div class="body">
       <div class="t">№ ${f.i + 1} · ${f.title}</div>
       <div class="sub">${f.prefab} · ${f.pack}</div>
@@ -158,9 +162,24 @@ function fxCard(f) {
       <div class="acts"><button class="k ${s.v === 'keep' ? 'on' : ''}" data-x="${f.i}" data-v="keep">Берём</button><button class="d ${s.v === 'drop' ? 'on' : ''}" data-x="${f.i}" data-v="drop">Убираем</button></div>
     </div></div>`;
 }
-let io = null;
+let io = null, live = null;
+function stopVid() {
+  if (!live) return;
+  const d = live; live = null;
+  d.innerHTML = `<img src="${d.dataset.p}" alt=""><span class="play"></span>`;
+}
+function playVid(d) {
+  if (live === d) return;
+  stopVid();
+  live = d;
+  const v = document.createElement('video');
+  v.src = d.dataset.v; v.poster = d.dataset.p; v.loop = true; v.controls = true; v.playsInline = true;
+  v.setAttribute('playsinline', ''); v.muted = !$('#xSound').checked;
+  d.innerHTML = ''; d.appendChild(v);
+  v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+}
 function renderFx() {
-  $('#intro').textContent = 'Все эффекты из банка, каждый снят в бою на арене. Видео идут сами, когда на экране; «со звуком» — включить звук. «Берём» — оставить, «Убираем» — убрать из игры.';
+  $('#intro').textContent = 'Все эффекты из банка, каждый снят в бою на арене. Нажмите на картинку — пойдёт ролик (по кругу). «Берём» — оставить, «Убираем» — убрать из игры.';
   const e = $('#xEl').value, p = $('#xPart').value, sv = $('#xState').value;
   const list = FX.filter(f => (!e || f.elRu === e) && (!p || f.partRu === p) && (!sv || (sv === 'none' ? !(st.fx[f.i] || {}).v : (st.fx[f.i] || {}).v === sv)));
   $('#xcount').textContent = `Показано ${list.length} из ${FX.length}`;
@@ -170,14 +189,13 @@ function renderFx() {
     html += `<h2>${g} · ${part.length}</h2><div class="grid wide">${part.map(fxCard).join('')}</div>`;
   }
   $('#main').innerHTML = html || '<p class="sub">Ничего не найдено.</p>';
-  if (io) io.disconnect();
-  io = new IntersectionObserver(es => es.forEach(x => { const v = x.target; if (x.isIntersecting) { v.preload = 'auto'; v.muted = !$('#xSound').checked; v.play().catch(() => {}); } else v.pause(); }), { threshold: 0.6 });
-  document.querySelectorAll('.card video').forEach(v => io.observe(v));
+  document.querySelectorAll('.vid').forEach(d => d.onclick = () => playVid(d));
   bind(); summary();
 }
 function render() {
   $('#bar').style.display = tab === 'have' ? '' : 'none';
   $('#fxbar').style.display = tab === 'fx' ? '' : 'none';
+  stopVid();
   if (tab === 'fx') { renderFx(); return; }
   if (io) { io.disconnect(); io = null; }
   $('#intro').textContent = tab === 'have'
@@ -207,7 +225,7 @@ function bind() {
     const k = s.dataset.k, box = k.includes('|') ? st.items : st.fresh;
     box[k] = box[k] || {}; box[k][s.dataset.w] = s.dataset.c; save(); keepScroll(render);
   });
-  document.querySelectorAll('.card img').forEach(im => im.onclick = () => { $('#zoom img').src = im.src; $('#zoom').style.display = 'flex'; });
+  document.querySelectorAll('.card > img').forEach(im => im.onclick = () => { $('#zoom img').src = im.src; $('#zoom').style.display = 'flex'; });
 }
 function keepScroll(f) { const y = scrollY; f(); scrollTo(0, y); }
 $('#zoom').onclick = () => $('#zoom').style.display = 'none';
